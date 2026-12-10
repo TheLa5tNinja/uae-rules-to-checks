@@ -1,0 +1,67 @@
+{
+  "source": "ILLUSTRATIVE food import rulebook for demonstration only. Not taken from any UAE regulation. Replace with rules extracted from an official published regulation (see `rulecheck extract-rules`).",
+  "reviewed": true,
+  "rules": [
+    {
+      "id": "R01", "clause": "ILLUSTRATIVE 1.1", "title": "Health certificate provided",
+      "requirement": "Each consignment must be accompanied by a health certificate from the competent authority of the exporting country.",
+      "mode": "deterministic", "check": "field_present", "field": "health_certificate.number",
+      "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R02", "clause": "ILLUSTRATIVE 1.2", "title": "Certificate issued by the country of origin",
+      "requirement": "The health certificate must be issued by the authority of the country of origin.",
+      "mode": "deterministic", "check": "fields_equal", "field": "health_certificate.issuing_country",
+      "other_field": "shipment.country_of_origin", "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R03", "clause": "ILLUSTRATIVE 1.3", "title": "Certificate is recent",
+      "requirement": "The health certificate must be issued no more than 30 days before the consignment arrives.",
+      "mode": "deterministic", "check": "date_within_days_before", "field": "health_certificate.issue_date",
+      "other_field": "shipment.arrival_date", "days": 30, "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R04", "clause": "ILLUSTRATIVE 2.1", "title": "Product in date on arrival",
+      "requirement": "The product must not have passed its expiry date when the consignment arrives.",
+      "mode": "deterministic", "check": "date_after", "field": "label.expiry_date",
+      "other_field": "shipment.arrival_date", "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R05", "clause": "ILLUSTRATIVE 3.1", "title": "Halal certificate for meat and poultry",
+      "requirement": "Meat and poultry consignments must be accompanied by a halal certificate.",
+      "mode": "deterministic", "check": "field_present", "field": "halal_certificate.number",
+      "applies_if_field": "shipment.product_category", "applies_if_in": ["meat", "poultry"],
+      "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R06", "clause": "ILLUSTRATIVE 3.2", "title": "Halal certifier is accredited",
+      "requirement": "The halal certificate must be issued by an accredited certification body.",
+      "mode": "deterministic", "check": "value_in_set", "field": "halal_certificate.issuer",
+      "allowed_values": ["Halal Body Alpha (fictional)", "Halal Body Beta (fictional)"],
+      "applies_if_field": "shipment.product_category", "applies_if_in": ["meat", "poultry"],
+      "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R07", "clause": "ILLUSTRATIVE 4.1", "title": "Arabic labelling",
+      "requirement": "Product labels must include Arabic.",
+      "mode": "deterministic", "check": "list_contains", "field": "label.languages",
+      "allowed_values": ["ar"], "blocking": false, "illustrative": true
+    },
+    {
+      "id": "R08", "clause": "ILLUSTRATIVE 5.1", "title": "Invoice matches the importer",
+      "requirement": "The consignee on the commercial invoice must be the registered importer.",
+      "mode": "deterministic", "check": "fields_equal", "field": "invoice.consignee",
+      "other_field": "shipment.importer", "blocking": true, "illustrative": true
+    },
+    {
+      "id": "R09", "clause": "ILLUSTRATIVE 4.2", "title": "No disease claims on the label",
+      "requirement": "Labels must not claim that the food prevents, treats or cures any disease.",
+      "mode": "judgment", "blocking": false, "illustrative": true
+    },
+    {
+      "id": "R10", "clause": "ILLUSTRATIVE 1.4", "title": "Documents describe the same product",
+      "requirement": "The product described on the commercial invoice must be the same product described on the health certificate.",
+      "mode": "judgment", "blocking": true, "illustrative": true
+    }
+  ]
+}
