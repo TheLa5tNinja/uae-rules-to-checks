@@ -6,4 +6,4 @@ results were known.
 
 | Date locked | Key SHA-256 | English labelled by | Arabic labels |
 |---|---|---|---|
-| _not yet locked_ | | | |
+| 2026-12-10 | 3f1c3288be2854e95f09d7b2c15a983d77af6b35506e6149efc9ed65a6dced90 | Sul | All labels AI-drafted, not independently labelled; Arabic not reviewed by an Arabic reader |
