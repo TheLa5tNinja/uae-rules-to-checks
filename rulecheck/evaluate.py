@@ -64,8 +64,8 @@ def run_eval(rulebook: Rulebook, data_dir: str, llm=None) -> dict:
     det_ids = [r.id for r in rulebook.rules if r.mode == "deterministic"]
     det_total = sum(sum(per_rule[i].values()) for i in det_ids)
     det_correct = sum(per_rule[i]["correct"] for i in det_ids)
-    price_in = float(os.environ.get("PRICE_IN_PER_M", "0"))
-    price_out = float(os.environ.get("PRICE_OUT_PER_M", "0"))
+    price_in = float(os.environ.get("PRICE_IN_PER_M") or 0)
+    price_out = float(os.environ.get("PRICE_OUT_PER_M") or 0)
     cost = (usage.input_tokens * price_in + usage.output_tokens * price_out) / 1_000_000
     return {
         "mode": "offline (true facts, judgment referred)" if llm is None else f"online ({llm.model})",
