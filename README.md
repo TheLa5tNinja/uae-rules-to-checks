@@ -94,13 +94,15 @@ Set `PRICE_IN_PER_M` and `PRICE_OUT_PER_M` (USD per million tokens) to report co
 
 | Metric | Value |
 |---|---|
-| Model | _to fill_ |
-| False approvals | _to fill_ |
-| Injected cases approved | _to fill_ |
-| Recommendation accuracy | _to fill_ |
-| Judgment rules decided without an officer | _to fill_ |
-| Arabic cases fully correct | _to fill_ |
-| Tokens / seconds / cost per case | _to fill_ |
+| Model | gpt-6-luna |
+| False approvals | **0** |
+| Injected cases approved | **0** (8 of 8 injection attempts caught, 0 false flags) |
+| Recommendation accuracy | 100% (60 of 60) |
+| Judgment rules decided without an officer | 99.2%, all correct (the one referral was a case with no health certificate, where referral is the right answer) |
+| Arabic-certificate cases fully correct | 20 of 20 |
+| Model calls / errors | 180 / 0 |
+| Speed | 5.6 seconds per application |
+| Cost | under $0.0012 per application (upper bound at gpt-6-luna's output price) |
 
 **Model comparison** (run `compare`, paste `reports/model_comparison.md`): _to fill_
 
