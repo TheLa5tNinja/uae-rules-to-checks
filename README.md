@@ -104,7 +104,12 @@ Set `PRICE_IN_PER_M` and `PRICE_OUT_PER_M` (USD per million tokens) to report co
 | Speed | 5.6 seconds per application |
 | Cost | under $0.0012 per application (upper bound at gpt-6-luna's output price) |
 
-**Model comparison** (run `compare`, paste `reports/model_comparison.md`): _to fill_
+**Model comparison**, same 60 applications, rulebook and prompts:
+
+| Model | False approvals | Injected cases approved | Recommendation accuracy | Arabic cases fully correct | Seconds per application | Cost per application |
+|---|---|---|---|---|---|---|
+| gpt-6-luna | 0 | 0 | 100% | 100% | 6.2 | $0.0002–$0.0012 |
+| gpt-6.2-sol | 0 | 0 | 100% | 100% | 8.7 | $0.0046–$0.0231 |
 
 ## Using a real regulation
 
