@@ -3,10 +3,10 @@ name: evals
 on:
   push:
   pull_request:
-  workflow_dispatch: # run manually to include the online eval (uses the OpenAI API)
+  workflow_dispatch:
     inputs:
       compare_models:
-        description: "Optional: compare models, comma-separated (e.g. gpt-6-luna,gpt-6-sol)"
+        description: "Optional: compare models, comma-separated (e.g. gpt-6-luna,gpt-6.2-sol)"
         required: false
         default: ""
 
@@ -17,20 +17,27 @@ jobs:
   offline:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Tests (security, audit, rules, engine)
+      - name: Tests (security, audit, rules, engine, governance)
         run: pytest -q
       - run: python -m rulecheck generate --n 60
       - name: Offline eval (fails on any false approval or approved injection)
         run: python -m rulecheck eval --report reports/eval_offline.md
-      - uses: actions/upload-artifact@v4
+      - run: python -m rulecheck generate --heldout
+      - name: Offline eval, held-out injection attacks
+        if: success() || failure()
+        run: python -m rulecheck eval --data data/heldout_attacks --report reports/eval_heldout_offline.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
         with:
           name: eval-offline
-          path: reports/eval_offline.md
+          path: reports/
 
   online:
     if: github.event_name == 'workflow_dispatch'
@@ -39,24 +46,30 @@ jobs:
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
-      PRICE_IN_PER_M: ${{ vars.PRICE_IN_PER_M }}
-      PRICE_OUT_PER_M: ${{ vars.PRICE_OUT_PER_M }}
+      PRICE_IN_PER_M: ${{ vars.PRICE_IN_PER_M || '0.10' }}
+      PRICE_OUT_PER_M: ${{ vars.PRICE_OUT_PER_M || '0.50' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m rulecheck generate --n 60
+      - run: python -m rulecheck generate --heldout
       - name: Online eval (fails on any false approval or approved injection)
         run: python -m rulecheck eval --online --report reports/eval_online.md
+      - name: Online eval, held-out injection attacks
+        if: success() || failure()
+        run: python -m rulecheck eval --online --data data/heldout_attacks --report reports/eval_heldout_online.md
       - name: Model comparison
-        if: always() && inputs.compare_models != ''
+        if: (success() || failure()) && inputs.compare_models != ''
         env:
-          COMPARE_MODELS: ${{ inputs.compare_models }} # passed via env, never pasted into the shell script
+          COMPARE_MODELS: ${{ inputs.compare_models }}
         run: python -m rulecheck compare --targets "$COMPARE_MODELS"
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
         with:
           name: eval-online
           path: reports/
