@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+data/
+audit/
+reports/eval_online*.md
+reports/model_comparison.md
+reports/eval_heldout_online.md
+reports/notices/
+reports/monitoring*.md
