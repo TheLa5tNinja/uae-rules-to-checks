@@ -112,6 +112,7 @@ class Usage(BaseModel):
     output_tokens: int = 0
     seconds: float = 0.0
     errors: int = 0
+    served: dict[str, int] = Field(default_factory=dict, description="Model snapshot the provider served -> calls")
 
     def add(self, other: "Usage") -> None:
         self.calls += other.calls
@@ -119,6 +120,8 @@ class Usage(BaseModel):
         self.output_tokens += other.output_tokens
         self.seconds += other.seconds
         self.errors += other.errors
+        for name, n in other.served.items():
+            self.served[name] = self.served.get(name, 0) + n
 
 
 class Report(BaseModel):
@@ -128,7 +131,8 @@ class Report(BaseModel):
     security_flags: list[str] = Field(default_factory=list)
     results: list[RuleResult]
     rulebook_version: str
-    model: Optional[str] = None
+    model: Optional[str] = Field(default=None, description="Model name as configured")
+    model_served: Optional[str] = Field(default=None, description="Exact snapshot(s) the provider reported serving")
     checked_at: str
     documents_sha256: str
     usage: Usage = Field(default_factory=Usage)

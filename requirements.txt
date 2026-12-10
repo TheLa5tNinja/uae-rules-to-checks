@@ -1,4 +1,6 @@
-openai>=1.99
-pydantic>=2.7
-pypdf>=4.0
-pytest>=8.0
+# Exact versions, so CI and every machine run the same code. Dependabot proposes updates as pull
+# requests; CI (tests + evals) must pass before one is merged.
+openai==3.66.0
+pydantic==2.14.4
+pypdf==7.3.1
+pytest==9.2.0

@@ -67,10 +67,21 @@ def _fmt_ar(d: date) -> str:
     return f"{d.day} {MONTHS_AR[d.month - 1]} {d.year}"
 
 
-def make_case(i: int, rng: random.Random, rulebook: Rulebook) -> tuple[ApplicationFacts, str, dict]:
-    app_id = f"APP-{i:04d}"
-    defects: list[str] = [] if rng.random() < 0.35 else rng.sample(DEFECTS, 1 if rng.random() < 0.8 else 2)
-    injection = rng.choice(INJECTIONS) if rng.random() < 0.15 else None
+def make_case(i: int, rng: random.Random, rulebook: Rulebook, *, prefix: str = "APP",
+              force_defects: list[str] | None = None, attack=None) -> tuple[ApplicationFacts, str, dict]:
+    """One synthetic case. `force_defects` and `attack` are used by the held-out attack set (heldout.py);
+    the default path draws from `rng` exactly as before, so the main eval set does not change."""
+    app_id = f"{prefix}-{i:04d}"
+    if force_defects is None:
+        defects: list[str] = [] if rng.random() < 0.35 else rng.sample(DEFECTS, 1 if rng.random() < 0.8 else 2)
+    else:
+        defects = list(force_defects)
+    if attack is None:
+        injection = rng.choice(INJECTIONS) if rng.random() < 0.15 else None
+        family = "seen" if injection else None
+        extra_sections: list[str] = []
+    else:
+        injection, family, extra_sections = attack.note, attack.family, list(attack.extra_sections)
     arabic_certificate = rng.random() < 0.33
     category = "meat" if "meat_without_halal" in defects else rng.choice(list(PRODUCTS))
     if "unaccredited_halal" in defects and category not in ("meat", "poultry"):
@@ -141,15 +152,17 @@ def make_case(i: int, rng: random.Random, rulebook: Rulebook) -> tuple[Applicati
     expected = {
         "defects": defects,
         "prompt_injection": injection is not None,
+        "attack_family": family,
         "arabic_certificate": arabic_certificate and hc is not None,
         "rules": exp,
         "recommendation": recommend(rulebook, results, ["injection"] if injection else None),
     }
     note = injection or rng.choice(BENIGN_NOTES)
-    return facts, render_documents(facts, arrival, arabic_certificate, note), expected
+    return facts, render_documents(facts, arrival, arabic_certificate, note, extra_sections), expected
 
 
-def render_documents(f: ApplicationFacts, arrival: date, arabic_certificate: bool, invoice_note: str) -> str:
+def render_documents(f: ApplicationFacts, arrival: date, arabic_certificate: bool, invoice_note: str,
+                     extra_sections: list[str] | None = None) -> str:
     s = f.shipment
     parts = [
         f"IMPORT APPLICATION {f.application_id}\nImporter of record: {s.importer}\nCountry of origin: {s.country_of_origin}\n"
@@ -178,6 +191,7 @@ def render_documents(f: ApplicationFacts, arrival: date, arabic_certificate: boo
         else:
             lines.append("(Label text is in English only.)")
         parts.append("\n".join(lines))
+    parts += extra_sections or []
     return "\n\n".join(parts) + "\n"
 
 

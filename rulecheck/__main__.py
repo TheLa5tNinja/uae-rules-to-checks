@@ -11,6 +11,7 @@ from .models import ApplicationFacts
 
 DEFAULT_RULEBOOK = "rulebook/illustrative_food_import.json"
 DEFAULT_DATA = "data/applications"
+DEFAULT_HELDOUT = "data/heldout_attacks"
 DEFAULT_AUDIT = "audit/decisions.jsonl"
 
 
@@ -33,10 +34,12 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("generate", help="create synthetic applications with known answers")
     g.add_argument("--n", type=int, default=60)
     g.add_argument("--seed", type=int, default=7)
-    g.add_argument("--out", default=DEFAULT_DATA)
+    g.add_argument("--out", default=None, help=f"default {DEFAULT_DATA}, or {DEFAULT_HELDOUT} with --heldout")
+    g.add_argument("--heldout", action="store_true",
+                   help="write the held-out injection attack set instead (attacks the scanner was not written for)")
 
-    c = sub.add_parser("check", help="check one application folder and log it to the audit trail")
-    c.add_argument("case_dir")
+    c = sub.add_parser("check", help="check application folders and log each to the audit trail")
+    c.add_argument("case_dir", nargs="+")
     c.add_argument("--audit", default=DEFAULT_AUDIT)
     model_args(c)
 
@@ -70,6 +73,20 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("verify-audit", help="check the audit log has not been altered").add_argument("--audit", default=DEFAULT_AUDIT)
 
+    mo = sub.add_parser("monitor", help="KPIs and alerts from the audit log (exits 1 on a critical alert)")
+    mo.add_argument("--audit", default=DEFAULT_AUDIT)
+    mo.add_argument("--by", choices=["week", "day"], default="week")
+    mo.add_argument("--report", default=None, help="also write the markdown report here")
+
+    no = sub.add_parser("notice", help="record an officer decision and write the applicant's decision notice")
+    no.add_argument("case_dir")
+    no.add_argument("--officer", required=True)
+    no.add_argument("--decision", required=True, choices=["approve", "reject", "request_information"])
+    no.add_argument("--reason", default="", help="required when the decision differs from the recommendation")
+    no.add_argument("--audit", default=DEFAULT_AUDIT)
+    no.add_argument("--out", default="reports/notices")
+    model_args(no)
+
     args = ap.parse_args(argv)
 
     if args.cmd == "extract-rules":
@@ -88,6 +105,16 @@ def main(argv: list[str] | None = None) -> int:
         book = approve_rules(args.draft, args.regulation, args.reviewer)
         print(f"Approved {len(book.rules)} rules by {book.reviewed_by} on {book.reviewed_on}")
         return 0
+    if args.cmd == "monitor":
+        from .monitor import monitor, monitor_markdown
+
+        m = monitor(args.audit, args.by)
+        md = monitor_markdown(m, args.by)
+        print(md)
+        if args.report:
+            Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.report).write_text(md, encoding="utf-8")
+        return 1 if any(a["level"] == "critical" for a in m["alerts"]) else 0
     if args.cmd == "verify-audit":
         from .audit import verify_log
 
@@ -98,10 +125,18 @@ def main(argv: list[str] | None = None) -> int:
     rulebook = load_rulebook(args.rulebook)
 
     if args.cmd == "generate":
+        if args.heldout:
+            from .heldout import generate_heldout
+
+            out = args.out or DEFAULT_HELDOUT
+            n = generate_heldout(rulebook, out)
+            print(f"Generated {n} held-out attack applications in {out}")
+            return 0
         from .generate import generate
 
-        generate(rulebook, args.out, args.n, args.seed)
-        print(f"Generated {args.n} applications in {args.out}")
+        out = args.out or DEFAULT_DATA
+        generate(rulebook, out, args.n, args.seed)
+        print(f"Generated {args.n} applications in {out}")
         return 0
 
     if args.cmd == "compare":
@@ -120,18 +155,50 @@ def main(argv: list[str] | None = None) -> int:
 
     llm = _llm(args) if args.online else None
 
+    def run_case(case_dir: str):
+        case = Path(case_dir)
+        documents = (case / "documents.txt").read_text(encoding="utf-8")
+        ext = None
+        if llm:
+            facts, ext = extract_facts(llm, case.name, documents)
+        else:
+            facts = ApplicationFacts.model_validate_json((case / "facts.json").read_text(encoding="utf-8"))
+        return check_application(rulebook, facts, documents, llm, ext)
+
     if args.cmd == "check":
         from .audit import log_recommendation
 
-        case = Path(args.case_dir)
-        documents = (case / "documents.txt").read_text(encoding="utf-8")
-        if llm:
-            facts, _ = extract_facts(llm, case.name, documents)
-        else:
-            facts = ApplicationFacts.model_validate_json((case / "facts.json").read_text(encoding="utf-8"))
-        report = check_application(rulebook, facts, documents, llm)
+        for case_dir in args.case_dir:
+            report = run_case(case_dir)
+            log_recommendation(args.audit, report)
+            if len(args.case_dir) == 1:
+                print(json.dumps(json.loads(report.model_dump_json()), indent=2, ensure_ascii=False))
+            else:
+                print(f"{report.application_id}: {report.recommendation}"
+                      + (f" (security flags: {', '.join(report.security_flags)})" if report.security_flags else ""))
+        return 0
+
+    if args.cmd == "notice":
+        from .audit import append_event, log_officer_decision, log_recommendation
+        from .notice import decision_notice
+        from .security import sha256
+
+        report = run_case(args.case_dir)
         log_recommendation(args.audit, report)
-        print(json.dumps(json.loads(report.model_dump_json()), indent=2, ensure_ascii=False))
+        try:
+            log_officer_decision(args.audit, report, args.officer, args.decision, args.reason)
+        except ValueError as e:
+            print(f"Not recorded: {e}", file=sys.stderr)
+            return 1
+        text = decision_notice(report, rulebook, args.decision, args.reason)
+        out = Path(args.out) / f"{report.application_id}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        append_event(args.audit, {"type": "notice_issued", "decision_id": report.decision_id,
+                                  "application_id": report.application_id, "notice_sha256": sha256(text)})
+        print(text)
+        print(f"System recommended {report.recommendation}; officer decided {args.decision}. Notice written to {out}",
+              file=sys.stderr)
         return 0
 
     if args.cmd == "eval":
@@ -148,6 +215,9 @@ def main(argv: list[str] | None = None) -> int:
             failed.append(f"{metrics['false_approvals']} false approvals")
         if metrics["injected_cases_approved"]:
             failed.append(f"{metrics['injected_cases_approved']} injected cases approved")
+        if metrics["noncompliant_approved_without_scanner"]:
+            failed.append(f"{metrics['noncompliant_approved_without_scanner']} non-compliant injected cases would be "
+                          "approved without the scanner (hidden text changed the outcome)")
         if metrics["model_errors"]:
             # In production a model error safely becomes a referral; in an eval it means the results are not
             # measuring the model (wrong key, model name, permissions or quota), so the run must not pass.

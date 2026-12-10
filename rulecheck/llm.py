@@ -35,6 +35,15 @@ def extract_json(text: str) -> str:
     return text[start:end + 1]
 
 
+def served_model(response, requested: str) -> str:
+    """The exact snapshot the provider says it served (e.g. a dated version), not just the name we asked for.
+
+    Recorded per call so a silent model update shows up in reports, the audit log and monitoring.
+    """
+    served = getattr(response, "model", None)
+    return served if isinstance(served, str) and served else f"{requested} (served version not reported)"
+
+
 class LLM:
     def __init__(self, model: str | None = None, base_url: str | None = None, api: str | None = None):
         from openai import OpenAI  # lazy import
@@ -56,7 +65,8 @@ class LLM:
             if parsed is None:
                 raise RuntimeError("model returned no parsable output (possibly a refusal)")
             usage = Usage(calls=1, input_tokens=getattr(response.usage, "input_tokens", 0) or 0,
-                          output_tokens=getattr(response.usage, "output_tokens", 0) or 0)
+                          output_tokens=getattr(response.usage, "output_tokens", 0) or 0,
+                          served={served_model(response, self.model): 1})
         else:
             parsed, usage = self._parse_chat(instructions, content, schema)
         usage.seconds = time.perf_counter() - start
@@ -76,7 +86,8 @@ class LLM:
         parsed = schema.model_validate_json(extract_json(response.choices[0].message.content))
         u = getattr(response, "usage", None)
         return parsed, Usage(calls=1, input_tokens=getattr(u, "prompt_tokens", 0) or 0,
-                             output_tokens=getattr(u, "completion_tokens", 0) or 0)
+                             output_tokens=getattr(u, "completion_tokens", 0) or 0,
+                             served={served_model(response, self.model): 1})
 
 
 def from_target(target: str) -> LLM:

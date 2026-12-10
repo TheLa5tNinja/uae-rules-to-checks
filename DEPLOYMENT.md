@@ -11,7 +11,7 @@ authority. Governance, risk and security controls are part of the design from da
 | Who | Today | With the system |
 |---|---|---|
 | Inspecting officer | Reads every document, checks every rule by hand | Sees each rule pre-checked with the clause and evidence, decides faster, focuses on the hard cases |
-| Importer | Waits in a queue; rejections arrive without clear reasons | Faster decisions; any rejection cites the exact clause |
+| Importer | Waits in a queue; rejections arrive without clear reasons | Faster decisions; a plain-language notice cites the exact clause and how to ask for a review (`rulecheck notice`) |
 | Authority leadership | Limited visibility of consistency and workload | Measured accuracy, handling time and override reasons; a complete audit trail |
 | Policy owner | Rules live in PDFs | Rules are versioned, reviewed and testable, so a policy change can be tested before it goes live |
 
@@ -58,6 +58,12 @@ consistency and faster service, not just cost.
 | Reliability | Model errors and p95 latency | Errors always refer to an officer; latency within the service level |
 | Adoption | Share of cases handled through the review screen; officer satisfaction | ≥ 90% of cases; survey each phase |
 
+**Running the KPIs.** `python -m rulecheck monitor` reads the audit log and reports, per week, the
+recommendation mix, referral rate, security flags, officer override rate with every reason, candidate
+false approvals (officer rejected a system approve), and the model snapshots and rulebook versions in
+use. It exits non-zero on a critical alert, so it can run on a schedule. Fairness by country of origin
+and product category is in every eval report.
+
 ## 4. Phased rollout with acceptance criteria
 
 | Phase | What happens | Exit criteria (all must be met) |
@@ -79,7 +85,8 @@ change without passing evals, or an unexplained rise in overrides. Each returns 
 | Prompt injection or tampered documents | Injection scanner, untrusted-input delimiting, a flag forces officer review, injected cases in every eval run | `security.py`, evals |
 | Model invents or misreads a rule | Every rule needs a verbatim source quote found in the regulation; named reviewer approval; engine refuses unapproved rulebooks | `extract_rules.py`, `load_rulebook` |
 | Regulation changes | Rulebook is versioned by content hash; every decision records the version; changes need re-approval and passing evals | `rulebook_version`, audit |
-| Model updates change behaviour | Pin the model version; re-run evals before any switch; compare models side by side | `compare`, CI |
+| Model updates change behaviour | Record the exact served snapshot on every call; `monitor` alerts on any change; re-run evals before accepting it; compare models side by side | `llm.py`, `monitor`, `compare`, CI |
+| Unequal treatment by origin or product | Fairness slice in every eval with flags; monitored in operation | `evaluate.fairness` |
 | Data residency | Process in-country: OpenAI UAE inference residency for eligible customers, or an approved local deployment | Deployment choice |
 | Personal data (PDPL) | Audit stores document hashes, not documents; least data sent to the model; retention agreed with the data owner | `audit.py` |
 | Automation bias (officers rubber-stamp) | Override needs a reason; random second reviews; override and agreement rates monitored | Review screen, KPIs |
@@ -87,6 +94,8 @@ change without passing evals, or an unexplained rise in overrides. Each returns 
 | Outage or model error | Any model error becomes a referral; officers can always process manually | `engine.judge`, `extract_facts` |
 | Cost overrun | Tokens and cost per case measured in every eval; budget alerts | Evals, provider limits |
 | Tampering with the audit trail | Hash-chained audit log with a verification command | `audit.py`, `verify-audit` |
+
+Full risk register and impact assessment: [GOVERNANCE.md](GOVERNANCE.md).
 
 ## 6. Adoption and change
 

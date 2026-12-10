@@ -5,16 +5,18 @@
 
 Shows the recommendation, any security flags, every rule with its clause and evidence, and the documents.
 The officer records the final decision; overriding the system needs a reason. Everything goes to the
-tamper-evident audit log.
+tamper-evident audit log, and the applicant's decision notice is generated from a fixed template.
 """
 import os
 from pathlib import Path
 
 import streamlit as st
 
-from rulecheck.audit import log_officer_decision, log_recommendation, verify_log
+from rulecheck.audit import append_event, log_officer_decision, log_recommendation, verify_log
 from rulecheck.engine import check_application, extract_facts, load_rulebook
 from rulecheck.models import ApplicationFacts
+from rulecheck.notice import decision_notice
+from rulecheck.security import sha256
 
 st.set_page_config(page_title="Application review", layout="wide")
 RULEBOOK = os.environ.get("RULEBOOK", "rulebook/illustrative_food_import.json")
@@ -43,16 +45,16 @@ documents = (case / "documents.txt").read_text(encoding="utf-8")
 
 key = f"report-{case_id}-{use_model}"
 if key not in st.session_state:
-    llm = None
+    llm, ext = None, None
     if use_model:
         from rulecheck.llm import LLM
 
         llm = LLM()
-        facts, _ = extract_facts(llm, case_id, documents)
+        facts, ext = extract_facts(llm, case_id, documents)
     else:
         facts = ApplicationFacts.model_validate_json((case / "facts.json").read_text(encoding="utf-8"))
     with st.spinner("Checking the application..."):
-        report = check_application(book, facts, documents, llm)
+        report = check_application(book, facts, documents, llm, ext)
     log_recommendation(AUDIT, report)
     st.session_state[key] = report
 report = st.session_state[key]
@@ -63,7 +65,8 @@ if report.security_flags:
     st.error("Possible prompt injection in the documents (" + ", ".join(report.security_flags) +
              "). Treat as suspected tampering; the system will not recommend approval.")
 st.caption(f"Decision {report.decision_id} · rulebook {report.rulebook_version} · "
-           f"model {report.model or 'none (offline)'} · {report.checked_at}")
+           f"model {report.model or 'none (offline)'}"
+           + (f" (served: {report.model_served})" if report.model_served else "") + f" · {report.checked_at}")
 
 left, right = st.columns([3, 2])
 with left:
@@ -71,7 +74,7 @@ with left:
     icon = {"pass": "✅", "fail": "❌", "refer": "🟠", "not_applicable": "➖"}
     st.dataframe([{"": icon[r.status], "Rule": r.rule_id, "Title": titles[r.rule_id], "Clause": r.clause,
                    "Status": r.status, "Evidence": r.evidence} for r in report.results],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 with right:
     st.subheader("Documents (untrusted)")
     st.text(documents)
@@ -85,6 +88,12 @@ reason = st.text_area("Reason" + (" (required: you are overriding the system)" i
 if st.button("Record decision", type="primary", disabled=decision is None):
     try:
         log_officer_decision(AUDIT, report, officer, decision, reason)
+        notice = decision_notice(report, book, decision, reason)
+        append_event(AUDIT, {"type": "notice_issued", "decision_id": report.decision_id,
+                             "application_id": report.application_id, "notice_sha256": sha256(notice)})
         st.success("Decision recorded in the audit log.")
+        st.subheader("Notice to the applicant (fixed template, no model)")
+        st.markdown(notice)
+        st.download_button("Download notice", notice, file_name=f"{report.application_id}-notice.md")
     except ValueError as e:
         st.error(str(e))

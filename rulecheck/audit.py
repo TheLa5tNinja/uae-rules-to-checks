@@ -51,6 +51,7 @@ def log_recommendation(path: str | Path, report: Report) -> dict:
         "rule_statuses": {r.rule_id: r.status for r in report.results},
         "rulebook_version": report.rulebook_version,
         "model": report.model,
+        "model_served": report.model_served,
         "documents_sha256": report.documents_sha256,
     })
 

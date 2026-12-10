@@ -75,11 +75,17 @@ def recommend(rulebook: Rulebook, results: list[RuleResult], security_flags: lis
     return "approve"
 
 
-def check_application(rulebook: Rulebook, facts: ApplicationFacts, documents: str, llm=None) -> Report:
-    """Run every rule. Without a model, judgment rules are referred to an officer."""
+def check_application(rulebook: Rulebook, facts: ApplicationFacts, documents: str, llm=None,
+                      extraction_usage: Usage | None = None) -> Report:
+    """Run every rule. Without a model, judgment rules are referred to an officer.
+
+    Pass the Usage from extract_facts so the report's tokens, cost and served model cover the whole case.
+    """
     data = json.loads(facts.model_dump_json())
     flags = scan_for_injection(documents)
     usage = Usage()
+    if extraction_usage is not None:
+        usage.add(extraction_usage)
     results: list[RuleResult] = []
     for rule in rulebook.rules:
         if not applies(rule, data):
@@ -104,6 +110,7 @@ def check_application(rulebook: Rulebook, facts: ApplicationFacts, documents: st
         results=results,
         rulebook_version=rulebook_version(rulebook),
         model=getattr(llm, "label", None),
+        model_served=", ".join(sorted(usage.served)) or None,
         checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         documents_sha256=sha256(documents),
         usage=usage,
