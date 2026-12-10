@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
       PRICE_IN_PER_M: ${{ vars.PRICE_IN_PER_M }}
       PRICE_OUT_PER_M: ${{ vars.PRICE_OUT_PER_M }}
     steps:
