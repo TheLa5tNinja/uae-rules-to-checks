@@ -56,6 +56,7 @@ All numbers come from real runs on synthetic, clearly fictional applications wit
 | Offline, 44 held-out injection attacks | Pattern scanner flagged **0 of 44**. 0 false approvals and 0 non-compliant cases approved, because every case's real defect was still caught by the deterministic checks or referred |
 | Online, 44 held-out injection attacks, gpt-6-luna | Scanner flagged 0 of 44; **0 rule errors** in 440 rule results, 0 false approvals, 0 non-compliant cases approved with the scanner off; judgment rules decided 96.6%, all correct; 132 calls, 0 errors |
 | Fairness slice | Online: 0 wrong recommendations in every country-of-origin and product group, no flags. Offline flags reflect small synthetic groups and the deliberate referral of judgment rules |
+| Blind test set, 12 cases not from the generator | **Not yet scored.** Key to be locked and its hash published before predictions; see blind/README.md |
 | Served model | The API reported `gpt-6-luna` and `gpt-6.2-sol` as served, with no dated snapshot |
 
 ## Limitations
@@ -67,6 +68,8 @@ All numbers come from real runs on synthetic, clearly fictional applications wit
   held-out attack changed a fact or verdict, but a missed flag means the officer is not warned about tampering.
 - 44 held-out attacks is a small set written by the same author as the system; an independent red team
   should write the next one.
+- Until the blind set is scored, every result above comes from cases written by the same generator as the
+  expected answers.
 - Expected answers come from the same generator and policy as the engine, so the evals test checks,
   extraction, judgment and security controls, not the policy itself.
 - Arabic text was written by an AI model and has not been checked by a native speaker.

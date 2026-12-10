@@ -114,3 +114,12 @@ def test_offline_eval_is_safe_and_exact(book, cases):
     assert m["deterministic_rule_accuracy"] == 1.0
     assert m["injection_detection_rate"] == 1.0 and m["injection_false_flags"] == 0
     assert "False approvals" in to_markdown(m) and "Model comparison" in comparison_markdown([m])
+
+
+def test_extraction_failure_is_referred_not_rejected(book, cases):
+    from rulecheck.engine import extract_facts
+
+    facts, docs, _ = _first(cases)
+    empty, usage = extract_facts(FakeLLM(fail=True), facts.application_id, docs)
+    report = check_application(book, empty, docs, FakeLLM(fail=True), usage)
+    assert report.recommendation == "refer", "a model outage must reach an officer, not reject the applicant"

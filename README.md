@@ -15,6 +15,7 @@ and document is **fictional**.
 | [GOVERNANCE.md](GOVERNANCE.md) | ISO/IEC 42001 mapping, AI system impact assessment, AI risk register |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it would go live: value case, KPIs, phased rollout with exit criteria, risks and controls |
 | [SECURITY.md](SECURITY.md) | Threat model, controls in the code, OWASP Top 10 for LLM Applications mapping |
+| [blind/](blind/README.md) | 12-case blind test set written outside the generator, scored against a key kept out of the repo |
 | [ADR 0001](docs/adr/0001-deterministic-pipeline-not-agentic.md) | Why a deterministic pipeline with bounded model calls, not an agent |
 | [WALKTHROUGH.md](WALKTHROUGH.md) | Script for the 3-minute video |
 
@@ -76,6 +77,7 @@ python -m rulecheck check data/applications/APP-000*    # check cases, each logg
 python -m rulecheck notice data/applications/APP-0004 --officer "Officer A" --decision reject
 python -m rulecheck verify-audit
 python -m rulecheck monitor                             # KPIs and alerts from the audit log
+python -m rulecheck blind-check                         # blind test pack intact, no key in the repo
 
 export OPENAI_API_KEY=...                               # online: the model extracts facts and judges
 python -m rulecheck eval --online --report reports/eval_online.md
@@ -153,6 +155,13 @@ need the larger model. Costs are measured tokens per application priced at $0.10
 $2.00 / $10.00 (sol) per million input / output tokens. The luna row comes from the main online run and
 the sol row from the comparison step of the same workflow run, so the timings are close but not paired.
 
+**Blind test set** (12 cases, 6 English and 6 Arabic, not from the generator; missing fields, conflicting
+documents, date boundaries and degraded scans): **not yet scored**. The English key is labelled by hand
+against the rulebook and its hash is published in [blind/KEY_COMMITMENT.md](blind/KEY_COMMITMENT.md)
+before any prediction is made. Results will be reported as counts on two tracks, checked transcriptions
+and raw OCR of the scans, so reading failures and decision failures stay separate. Arabic results will be
+marked exploratory because no fluent Arabic reader has reviewed the labels.
+
 ## Using a real regulation
 
 ```bash
@@ -167,12 +176,12 @@ generator is written for the illustrative rulebook, so new rules need new test c
 ## Limitations
 
 The rules are illustrative and the documents are synthetic text, far cleaner than real scanned
-certificates. The pattern scanner misses attacks it was not written for (0 of 44 held out); it is kept
-as one cheap layer, not relied on. The API reports the served model as `gpt-6-luna` without a dated
-snapshot, so the record shows the name served, not a finer version. Expected answers come from the generator, and the approve/reject/refer policy is shared with
-the engine, so the evals test the checks, extraction, judgment and security controls, not the policy
-itself. The injection scanner is one layer of defence, not a guarantee. The Arabic text was written for
-this demo and should be checked by a native speaker before being relied on.
+certificates. Expected answers in the main and held-out evals come from the generator, and the
+approve/reject/refer policy is shared with the engine, so those evals test the checks, extraction,
+judgment and security controls, not the policy itself; the blind test set exists to address this. The
+pattern scanner misses attacks it was not written for (0 of 44 held out); it is kept as one cheap layer,
+not relied on. The API reports the served model as `gpt-6-luna` without a dated snapshot. The Arabic
+text was written for this demo and should be checked by a native speaker before being relied on.
 
 ## Licence
 

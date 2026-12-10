@@ -1,0 +1,24 @@
+| SYNTHETIC DOCUMENT PACK | FICTIONAL DATA
+Consignment reference: B07
+Shipment declaration
+Registered importer: Sable Quay Foods LLC
+Country of origin: Jordan
+Product category: produce
+Arrival date: 2027-02-12
+| Health certificate issued by competent authority |
+| Certificate no.: HC-FIC-07
+Issuing country: Jordan
+Date issued: 2027-02-02
+Certified product: Red split lentils
+Commercial invoice |
+Consignee: Sable Quay Foods LLC
+Invoice product: Red split lentils |
+| Product label
+Name-Red-split lentils :
+| Label languages declared: English and Arabic
+Arabic label text: ‏يحفظ في مكان جاف‎
+Expiry date: 2027-04-17
+Lot: L-FIC-07
+Store in a cool, dry place. |
+|
+Po

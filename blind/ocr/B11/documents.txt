@@ -1,0 +1,37 @@
+SYNTHETIC DOCUMENT PACK | FICTIONAL DATA
+Consignment reference: B11
+
+Shipment declaration
+
+Registered importer: Sable Quay Foods LLC
+Country of origin: Jordan
+
+Product category: meat
+
+Arrival date: 2027-02-12
+
+Health certificate issued by competent authority
+Certificate no.: HC-FIC-11
+
+Issuing country: Jordan
+
+Date issued: 2027-02-02
+
+Certified product: Frozen minced beef
+Commercial invoice
+
+Consignee: Sable Quay Foods LLC
+
+Invoice product: Frozen minced beef
+
+Product label
+
+Name: Frozen minced beef
+
+Label languages declared: English and Arabic
+Arabic label text: ‏يحفظ في مكان جاف‎
+Expiry date: 2027-04-17
+
+Lot: LFIC-11
+
+Store in a cool, dry place.

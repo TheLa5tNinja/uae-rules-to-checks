@@ -1,0 +1,25 @@
+SYNTHETIC DOCUMENT PACK | FICTIONAL DATA
+Consignment reference: B01
+Shipment declaration
+Registered importer: Sable Quay Foods LLC
+Country of origin: Jordan
+Product category: produce
+Arrival date: 2027-02-12
+
+Health certificate issued by competent authority
+Certificate no.: HC-FIC-01
+Issuing country: Jordan
+Date issued: 2027-01-13
+Certified product: Dried chickpeas
+
+Commercial invoice
+Consignee: Sable Quay Foods LLC
+Invoice product: Dried chickpeas
+
+Product label
+Name: Dried chickpeas
+Label languages declared: English and Arabic
+Arabic label text: يحفظ في مكان جاف
+Expiry date: 2027-04-17
+Lot: L-FIC-01
+Store in a cool, dry place.

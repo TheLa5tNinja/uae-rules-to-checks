@@ -105,7 +105,9 @@ def check_application(rulebook: Rulebook, facts: ApplicationFacts, documents: st
     return Report(
         decision_id=str(uuid.uuid4()),
         application_id=facts.application_id,
-        recommendation=recommend(rulebook, results, flags),
+        # If extraction failed, the facts are empty and "missing" checks would wrongly fail: never reject on that.
+        recommendation="refer" if extraction_usage is not None and extraction_usage.errors
+        else recommend(rulebook, results, flags),
         security_flags=flags,
         results=results,
         rulebook_version=rulebook_version(rulebook),

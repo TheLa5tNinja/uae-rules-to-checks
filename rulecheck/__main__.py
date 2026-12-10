@@ -73,6 +73,19 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("verify-audit", help="check the audit log has not been altered").add_argument("--audit", default=DEFAULT_AUDIT)
 
+    sub.add_parser("blind-check", help="check the blind test pack is intact (free; no model)")
+    br = sub.add_parser("blind-run", help="predict the 12 blind cases on one track (uses the model)")
+    br.add_argument("--track", choices=["text", "ocr"], required=True)
+    br.add_argument("--out", required=True, help="new JSONL file; never overwritten")
+    br.add_argument("--model", default=None)
+    br.add_argument("--base-url", default=None)
+    bs = sub.add_parser("blind-score", help="score frozen blind predictions against the locked key")
+    bs.add_argument("--key", required=True, help="the locked key CSV (kept outside this repository)")
+    bs.add_argument("--text", default=None, help="text-track predictions JSONL")
+    bs.add_argument("--ocr", default=None, help="OCR-track predictions JSONL")
+    bs.add_argument("--report", default=None)
+    sub.add_parser("blind-hash", help="print the SHA-256 of a locked key, to publish before predicting").add_argument("key")
+
     mo = sub.add_parser("monitor", help="KPIs and alerts from the audit log (exits 1 on a critical alert)")
     mo.add_argument("--audit", default=DEFAULT_AUDIT)
     mo.add_argument("--by", choices=["week", "day"], default="week")
@@ -105,6 +118,31 @@ def main(argv: list[str] | None = None) -> int:
         book = approve_rules(args.draft, args.regulation, args.reviewer)
         print(f"Approved {len(book.rules)} rules by {book.reviewed_by} on {book.reviewed_on}")
         return 0
+    if args.cmd == "blind-check":
+        from .blind import check_pack
+
+        problems = check_pack()
+        print("\n".join(problems) or "Blind pack intact: inputs match MANIFEST.sha256, no key in the repository")
+        return 1 if problems else 0
+    if args.cmd == "blind-hash":
+        from .blind import load_key, _sha
+
+        load_key(Path(args.key))  # validate before committing to it
+        print(_sha(Path(args.key)))
+        return 0
+    if args.cmd == "blind-score":
+        from .blind import load_key, score, score_markdown
+
+        preds = {t: Path(p) for t, p in (("text", args.text), ("ocr", args.ocr)) if p}
+        if not preds:
+            ap.error("give --text, --ocr or both")
+        result = score(Path(args.key), preds)
+        md = score_markdown(result, load_key(Path(args.key)))
+        print(md)
+        if args.report:
+            Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.report).write_text(md, encoding="utf-8")
+        return 0
     if args.cmd == "monitor":
         from .monitor import monitor, monitor_markdown
 
@@ -123,6 +161,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if ok else 1
 
     rulebook = load_rulebook(args.rulebook)
+
+    if args.cmd == "blind-run":
+        from .blind import run_predictions
+
+        run_predictions(rulebook, _llm(args), args.track, Path(args.out))
+        return 0
 
     if args.cmd == "generate":
         if args.heldout:
