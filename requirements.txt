@@ -1,4 +1,0 @@
-openai>=1.99
-pydantic>=2.7
-pypdf>=4.0
-pytest>=8.0
