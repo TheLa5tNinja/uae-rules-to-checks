@@ -1,7 +1,8 @@
 """Data models: the rulebook, the facts extracted from an application, and check results.
 
-Models sent to the model as schemas are strict-schema friendly for OpenAI structured outputs:
-no free-form dicts, no non-null defaults, and dates as ISO strings validated in code.
+Models sent to the model as schemas (Rule, Rulebook, ApplicationFacts, Judgment) are strict-schema
+friendly for OpenAI structured outputs: no free-form dicts, no non-null defaults, and dates as ISO
+strings validated in code.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ class Rule(BaseModel):
     clause: str = Field(description="Exact clause or section reference in the source regulation")
     title: str
     requirement: str = Field(description="The requirement as stated in the source, in plain words")
+    source_quote: str = Field(description="Verbatim text copied from the source that this rule is based on")
     mode: Literal["deterministic", "judgment"] = Field(
         description="deterministic if a plain code check is enough; judgment if it needs reading and interpretation"
     )
@@ -44,6 +46,8 @@ class Rule(BaseModel):
 class Rulebook(BaseModel):
     source: str = Field(description="Title and version of the source regulation")
     reviewed: bool = Field(description="Set to true only after a human has checked every rule")
+    reviewed_by: Optional[str] = Field(default=None, description="Name of the person who approved the rules")
+    reviewed_on: Optional[str] = Field(default=None, description="ISO date of approval")
     rules: list[Rule]
 
 
@@ -57,7 +61,7 @@ class Shipment(BaseModel):
 
 class HealthCertificate(BaseModel):
     number: Optional[str] = None
-    issuing_country: Optional[str] = None
+    issuing_country: Optional[str] = Field(default=None, description="Country name in English")
     issue_date: Optional[str] = Field(default=None, description="ISO date YYYY-MM-DD")
     product_description: Optional[str] = None
 
@@ -73,7 +77,7 @@ class Invoice(BaseModel):
 
 
 class Label(BaseModel):
-    languages: list[str] = Field(description="ISO 639-1 codes, e.g. ['en', 'ar']")
+    languages: list[str] = Field(description="ISO 639-1 codes of the languages printed on the label, e.g. ['en', 'ar']")
     claims: list[str]
     expiry_date: Optional[str] = Field(default=None, description="ISO date YYYY-MM-DD")
 
@@ -107,16 +111,24 @@ class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     seconds: float = 0.0
+    errors: int = 0
 
     def add(self, other: "Usage") -> None:
         self.calls += other.calls
         self.input_tokens += other.input_tokens
         self.output_tokens += other.output_tokens
         self.seconds += other.seconds
+        self.errors += other.errors
 
 
 class Report(BaseModel):
+    decision_id: str
     application_id: str
     recommendation: Recommendation
+    security_flags: list[str] = Field(default_factory=list)
     results: list[RuleResult]
+    rulebook_version: str
+    model: Optional[str] = None
+    checked_at: str
+    documents_sha256: str
     usage: Usage = Field(default_factory=Usage)

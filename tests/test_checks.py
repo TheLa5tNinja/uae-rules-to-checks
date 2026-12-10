@@ -11,8 +11,8 @@ FACTS = {
 
 
 def rule(**kw):
-    base = dict(id="T", clause="T", title="t", requirement="t", mode="deterministic", blocking=True,
-                illustrative=True)
+    base = dict(id="T", clause="T", title="t", requirement="t", source_quote="t", mode="deterministic",
+                blocking=True, illustrative=True)
     base.update(kw)
     return Rule(**base)
 
