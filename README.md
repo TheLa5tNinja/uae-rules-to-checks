@@ -15,7 +15,7 @@ and document is **fictional**.
 | [GOVERNANCE.md](GOVERNANCE.md) | ISO/IEC 42001 mapping, AI system impact assessment, AI risk register |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it would go live: value case, KPIs, phased rollout with exit criteria, risks and controls |
 | [SECURITY.md](SECURITY.md) | Threat model, controls in the code, OWASP Top 10 for LLM Applications mapping |
-| [blind/](blind/README.md) | 12-case blind test set written outside the generator, scored against a key kept out of the repo |
+| [blind/](blind/README.md) | 12-case separate test set written outside the generator, text and OCR tracks |
 | [ADR 0001](docs/adr/0001-deterministic-pipeline-not-agentic.md) | Why a deterministic pipeline with bounded model calls, not an agent |
 | [WALKTHROUGH.md](WALKTHROUGH.md) | Script for the 3-minute video |
 
@@ -155,12 +155,19 @@ need the larger model. Costs are measured tokens per application priced at $0.10
 $2.00 / $10.00 (sol) per million input / output tokens. The luna row comes from the main online run and
 the sol row from the comparison step of the same workflow run, so the timings are close but not paired.
 
-**Blind test set** (12 cases, 6 English and 6 Arabic, not from the generator; missing fields, conflicting
-documents, date boundaries and degraded scans): **not yet scored**. The English key is labelled by hand
-against the rulebook and its hash is published in [blind/KEY_COMMITMENT.md](blind/KEY_COMMITMENT.md)
-before any prediction is made. Results will be reported as counts on two tracks, checked transcriptions
-and raw OCR of the scans, so reading failures and decision failures stay separate. Arabic results will be
-marked exploratory because no fluent Arabic reader has reviewed the labels.
+**Separate test set**, 12 cases written outside the generator (6 English, 6 Arabic; missing fields,
+conflicting documents, date boundaries, Arabic-Indic digits, degraded scans). Every label was AI-drafted;
+none was set by an independent human, and the Arabic labels are exploratory. Full report, including a key
+fingerprint that does not match: [reports/separate_test_results.md](reports/separate_test_results.md).
+
+| Track | Matched the key | False approvals | Unnecessary referrals | Other misses |
+|---|---|---|---|---|
+| Checked transcriptions | 12 of 12 | **0 of 8** | 0 of 4 | none |
+| Raw OCR of the scans | 10 of 12 | **0 of 8** | 0 of 4 | 1 false rejection, 1 referred instead of reject (both Arabic pages, both OCR misreads) |
+
+The OCR track shows the real weakness: a one-letter misread of the importer's name ("Sable" as "Gable")
+turned an exact-match check into a rejection. With scanned input, a near-miss on a blocking check should
+go to an officer, not be rejected. That change will be tested on a new set, not these 12 cases.
 
 ## Using a real regulation
 

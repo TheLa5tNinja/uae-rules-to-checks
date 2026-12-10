@@ -214,10 +214,12 @@ def score_markdown(s: dict, key_rows: list[dict]) -> str:
         return f"{x['count']} of {x['of']}"
 
     exploratory = sorted({r["document_language"] for r in key_rows if r["language_reviewed"].strip().lower() != "yes"})
-    lines = ["# Blind test set: results", "",
+    who = Counter((r["document_language"], r["labelled_by"].strip()) for r in key_rows)
+    lines = ["# Separate test set (not from the generator): results", "",
              f"Key SHA-256: `{s['key_sha256']}` (compare with blind/KEY_COMMITMENT.md)", "",
              "Counts, not percentages: 12 cases is a diagnostic sample, not a performance estimate. A referral is "
-             "correct when the key says refer."]
+             "correct when the key says refer.", "", "**Who set the labels:**", "",
+             *[f"- {lang}: {name} ({n} cases)" for (lang, name), n in sorted(who.items())]]
     if exploratory:
         lines += ["", f"**Exploratory, not language-reviewed:** {', '.join(exploratory)} labels were not set by a fluent "
                       "reader of that language. Do not quote them as validated results."]

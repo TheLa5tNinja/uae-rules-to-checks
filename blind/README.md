@@ -1,4 +1,4 @@
-# Blind test set (12 cases, not from this repo's generator)
+# Separate test set (12 cases, not from this repo's generator)
 
 Every other eval here uses cases and answers from `rulecheck/generate.py`, which shares the engine's
 policy, so a perfect score there partly measures the system agreeing with itself. This set was written
@@ -36,7 +36,10 @@ OCR: Tesseract 5.3.4, `tesseract scan.jpg documents -l eng+ara --psm 6`, same se
 - 12 cases is a diagnostic sample. It can expose failure modes; it cannot estimate accuracy.
 - The cases and the first draft of the key were written by an AI model, separately from this repo's
   generator. They are separate from the generator, not independent of AI authorship.
-- **English** labels are set by the repository owner against the rulebook before seeing predictions.
-- **Arabic** labels are an AI draft, not reviewed by a fluent Arabic reader. Arabic results are
-  **exploratory** and are reported as such.
+- **All labels used for the first run are an AI draft.** The repository owner accepted the English labels
+  without labelling them independently, and no fluent Arabic reader reviewed the Arabic ones. So this is a
+  separate test, not a blind one. Arabic results are **exploratory**.
+- Results of the first run: [reports/separate_test_results.md](../reports/separate_test_results.md).
+- The folder is still called `blind/` so the commands keep working; the protocol above is what a blind
+  run would need (independent human labels, locked and hashed before predicting).
 - The "scans" are rendered images with simulated degradation, not photographs of real certificates.
