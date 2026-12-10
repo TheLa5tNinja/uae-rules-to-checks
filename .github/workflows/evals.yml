@@ -1,0 +1,48 @@
+name: evals
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # run manually to include the online eval (uses the OpenAI API)
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - run: python -m rulecheck generate --n 40
+      - name: Offline eval (fails on any false approval)
+        run: python -m rulecheck eval --report reports/eval_offline.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-offline
+          path: reports/eval_offline.md
+
+  online:
+    if: github.event_name == 'workflow_dispatch'
+    needs: offline
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      PRICE_IN_PER_M: ${{ vars.PRICE_IN_PER_M }}
+      PRICE_OUT_PER_M: ${{ vars.PRICE_OUT_PER_M }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m rulecheck generate --n 40
+      - name: Online eval (fails on any false approval)
+        run: python -m rulecheck eval --online --report reports/eval_online.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-online
+          path: reports/eval_online.md
