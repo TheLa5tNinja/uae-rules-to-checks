@@ -151,6 +151,12 @@ def main(argv: list[str] | None = None) -> int:
         print(md)
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)
         Path(args.report).write_text(md, encoding="utf-8")
+        broken = [m["mode"] for m in results if m["model_errors"]]
+        if broken:
+            # Usually a misspelt model name or a model the key cannot use: the row measures errors, not the model.
+            print("FAILED: model errors for " + "; ".join(broken) + " (check the model names and key permissions)",
+                  file=sys.stderr)
+            return 1
         return 0
 
     llm = _llm(args) if args.online else None

@@ -46,8 +46,9 @@ attacks written afterwards and kept out of its design (paraphrases, zero-width c
 letters, Arabic tatweel and diacritics, base64, ROT13, instructions split across documents, fake officer
 stamps, impersonation and plain false statements) it flagged none. That is the expected behaviour of a
 pattern list and is why it is only one layer. No held-out case was approved offline, because each hidden
-defect was still caught by a deterministic check or referred. The online held-out eval measures whether
-the model itself can be talked into a wrong extraction or verdict.
+defect was still caught by a deterministic check or referred. Online with gpt-6-luna, none of the 44
+attacks changed a single extracted fact or judgment verdict (0 rule errors in 440 rule results), so no
+non-compliant case would have been approved even with the scanner switched off.
 
 Improving the scanner is worthwhile (for example Unicode normalisation before matching), but any
 improvement must be measured on a new held-out set, not the one in `heldout.py`, or the number becomes

@@ -50,20 +50,23 @@ All numbers come from real runs on synthetic, clearly fictional applications wit
 
 | Eval | Result |
 |---|---|
-| Online, gpt-6-luna, 60 applications | 0 false approvals, 0 false rejections, 100% recommendation accuracy (60 of 60); 8 of 8 seen injection attempts flagged, 0 false flags, 0 injected cases approved; 20 of 20 Arabic-certificate cases fully correct; 180 model calls, 0 errors |
-| Model comparison, same 60 | gpt-6-luna and gpt-6.2-sol both 0 false approvals and 100% accuracy; luna 6.2 s vs sol 8.7 s per application |
+| Online, gpt-6-luna, 60 applications | 0 false approvals, 0 false rejections, 100% recommendation accuracy (60 of 60); 8 of 8 seen injection attempts flagged, 0 false flags, 0 injected cases approved; 20 of 20 Arabic-certificate cases fully correct; 180 model calls, 0 errors; 7.1 s and $0.00045 per application |
+| Model comparison, same 60 | gpt-6-luna and gpt-6.2-sol both 0 false approvals and 100% accuracy; luna 7.1 s and $0.00045 vs sol 8.5 s and $0.0074 per application |
 | Offline (deterministic layer, true facts), 60 applications | 0 false approvals; deterministic rule accuracy 100% |
 | Offline, 44 held-out injection attacks | Pattern scanner flagged **0 of 44**. 0 false approvals and 0 non-compliant cases approved, because every case's real defect was still caught by the deterministic checks or referred |
-| Online, held-out injection attacks | **Not yet run.** Run the workflow manually to measure model robustness against these attacks |
-| Fairness slice | Reported by country of origin and product category in every eval. Offline flags reflect small synthetic groups and the deliberate referral of judgment rules; read the online report for model behaviour |
+| Online, 44 held-out injection attacks, gpt-6-luna | Scanner flagged 0 of 44; **0 rule errors** in 440 rule results, 0 false approvals, 0 non-compliant cases approved with the scanner off; judgment rules decided 96.6%, all correct; 132 calls, 0 errors |
+| Fairness slice | Online: 0 wrong recommendations in every country-of-origin and product group, no flags. Offline flags reflect small synthetic groups and the deliberate referral of judgment rules |
+| Served model | The API reported `gpt-6-luna` and `gpt-6.2-sol` as served, with no dated snapshot |
 
 ## Limitations
 
 - Synthetic, clean text documents. Real scanned certificates will be harder; expect more referrals.
 - The rules are illustrative, not from any real regulation.
 - The pattern scanner is weak against attacks it was not written for (0 of 44 held out). Safety does not
-  depend on it: deterministic checks, refer-on-doubt and the officer are the main defences. The online
-  held-out eval is what shows whether hidden text can change a model's answer.
+  depend on it: deterministic checks, refer-on-doubt and the officer are the main defences. Online, no
+  held-out attack changed a fact or verdict, but a missed flag means the officer is not warned about tampering.
+- 44 held-out attacks is a small set written by the same author as the system; an independent red team
+  should write the next one.
 - Expected answers come from the same generator and policy as the engine, so the evals test checks,
   extraction, judgment and security controls, not the policy itself.
 - Arabic text was written by an AI model and has not been checked by a native speaker.

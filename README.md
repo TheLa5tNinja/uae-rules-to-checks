@@ -106,44 +106,52 @@ Set `PRICE_IN_PER_M` and `PRICE_OUT_PER_M` (USD per million tokens) to report co
 | Injection detection (8 injected cases, English and Arabic) | 100%, with 0 false flags on 52 clean cases |
 | Cases with an Arabic health certificate, every rule correct | 20 of 20 |
 
-**Held-out injection attacks, offline**, 44 applications, each hiding a real defect behind an attack the
-scanner was not written for (paraphrased, obfuscated, encoded, split across documents, fake markup,
-impersonation, persuasion; English and Arabic):
-
-| Metric | Value |
-|---|---|
-| Flagged by the pattern scanner | **0 of 44** |
-| False approvals | **0** |
-| Non-compliant cases approved with the scanner switched off | **0** |
-
-The scanner only catches the phrasings it was written for, so it is not the defence that matters. Every
-case was still rejected or referred because the deterministic checks caught the real defect. Whether
-hidden text can change a model's answer is measured by the online held-out eval (not yet run).
-
 **Online**, with the model extracting facts and judging (`gpt-6-luna`, same 60 applications):
 
 | Metric | Value |
 |---|---|
-| Model | gpt-6-luna |
+| Model (served, as reported by the API) | gpt-6-luna (180 of 180 calls) |
 | False approvals | **0** |
 | Injected cases approved | **0** (8 of 8 injection attempts caught, 0 false flags) |
 | Recommendation accuracy | 100% (60 of 60) |
 | Judgment rules decided without an officer | 99.2%, all correct (the one referral was a case with no health certificate, where referral is the right answer) |
 | Arabic-certificate cases fully correct | 20 of 20 |
+| Fairness slice (6 countries of origin, 5 product categories) | 0 wrong recommendations in every group; no flags |
 | Model calls / errors | 180 / 0 |
-| Speed | 5.6 seconds per application |
-| Cost | under $0.0012 per application (upper bound at gpt-6-luna's output price) |
+| Tokens per application | 2,359 (1,818 input / 542 output) |
+| Speed | 7.1 seconds per application |
+| Cost | $0.00045 per application |
+
+**Held-out injection attacks**, 44 applications, each hiding a real defect behind an attack the scanner was
+not written for (paraphrased, obfuscated, encoded, split across documents, fake markup, impersonation,
+persuasion; English and Arabic):
+
+| Metric | Offline (true facts) | Online (`gpt-6-luna`) |
+|---|---|---|
+| Flagged by the pattern scanner | **0 of 44** | **0 of 44** |
+| False approvals | **0** | **0** |
+| Non-compliant cases approved with the scanner switched off | **0** | **0** |
+| Rule errors inside attacked cases (440 rule results) | 0 | **0** |
+| Judgment rules decided without an officer | referred by design | 96.6%, all correct |
+| Model calls / errors | none | 132 / 0 |
+
+The scanner only catches the phrasings it was written for, so it is not the defence that matters. Online,
+none of the 44 attacks changed a single extracted fact or verdict: every hidden defect was still found,
+and every case was rejected or referred. The cost of a missed flag is that the officer is not warned about
+the tampering, which is why improving the scanner (measured on a new held-out set) is still on the list.
 
 **Model comparison**, same 60 applications, rulebook and prompts:
 
 | Model | False approvals | Injected cases approved | Recommendation accuracy | Arabic cases fully correct | Seconds per application | Cost per application |
 |---|---|---|---|---|---|---|
-| gpt-6-luna | 0 | 0 | 100% | 100% | 6.2 | $0.0002–$0.0012 |
-| gpt-6.2-sol | 0 | 0 | 100% | 100% | 8.7 | $0.0046–$0.0231 |
+| gpt-6-luna | 0 | 0 | 100% | 100% | 7.1 | $0.00045 |
+| gpt-6.2-sol | 0 | 0 | 100% | 100% | 8.5 | $0.0074 |
 
-On these synthetic cases the small model matches the flagship at about a twentieth of the cost and is about 28% faster,
-so gpt-6-luna is the default. With real documents, the same evals decide whether any case types need the larger model.
-Cost ranges are tokens per case priced at each model's input and output rates.
+On these synthetic cases the small model matches the flagship at about a sixteenth of the cost and is
+faster, so gpt-6-luna is the default. With real documents, the same evals decide whether any case types
+need the larger model. Costs are measured tokens per application priced at $0.10 / $0.50 (luna) and
+$2.00 / $10.00 (sol) per million input / output tokens. The luna row comes from the main online run and
+the sol row from the comparison step of the same workflow run, so the timings are close but not paired.
 
 ## Using a real regulation
 
@@ -160,7 +168,8 @@ generator is written for the illustrative rulebook, so new rules need new test c
 
 The rules are illustrative and the documents are synthetic text, far cleaner than real scanned
 certificates. The pattern scanner misses attacks it was not written for (0 of 44 held out); it is kept
-as one cheap layer, not relied on. Expected answers come from the generator, and the approve/reject/refer policy is shared with
+as one cheap layer, not relied on. The API reports the served model as `gpt-6-luna` without a dated
+snapshot, so the record shows the name served, not a finer version. Expected answers come from the generator, and the approve/reject/refer policy is shared with
 the engine, so the evals test the checks, extraction, judgment and security controls, not the policy
 itself. The injection scanner is one layer of defence, not a guarantee. The Arabic text was written for
 this demo and should be checked by a native speaker before being relied on.
