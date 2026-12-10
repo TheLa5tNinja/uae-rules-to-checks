@@ -4,4 +4,6 @@ __pycache__/
 .venv/
 .env
 data/
-reports/eval_online_*.md
+audit/
+reports/eval_online*.md
+reports/model_comparison.md
