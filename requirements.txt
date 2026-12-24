@@ -2,5 +2,5 @@
 # requests; CI (tests + evals) must pass before one is merged.
 openai==3.66.0
 pydantic==2.14.4
-pypdf==7.3.1
+pypdf==7.4.2
 pytest==9.2.0
